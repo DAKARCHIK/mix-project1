@@ -1,0 +1,349 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", "Segoe UI", sans-serif;
+    background: #0e153a;
+    color: #ffffff;
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-x: hidden;
+}
+
+.container {
+    max-width: 800px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 20px;
+}
+
+.title {
+    text-align: center;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    animation: fadeInDown 0.8s ease-out;
+    text-shadow: 0 2px 10px rgba(255, 255, 255, 0.2);
+}
+
+.block {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-radius: 20px;
+    padding: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    animation: fadeInUp 0.6s ease-out backwards;
+}
+
+.block:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.block:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.block:nth-child(4) {
+    animation-delay: 0.3s;
+}
+
+.block:nth-child(5) {
+    animation-delay: 0.4s;
+}
+
+.block:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.block-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #ffffff;
+    text-align: center;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.select-input,
+.number-input {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #ffffff;
+    font-size: 1rem;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.select-input:focus,
+.number-input:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+.select-input option {
+    background: #1a1f4a;
+    color: #ffffff;
+}
+
+.btn {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px 24px;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.btn:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.2));
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.result-box {
+    margin-top: 20px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    animation: fadeIn 0.5s ease-out;
+}
+
+.weather-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.weather-temp {
+    font-weight: 600;
+    color: #ffd700;
+}
+
+.weather-desc {
+    color: #e0e0e0;
+}
+
+.weather-wind {
+    color: #b0b0b0;
+}
+
+.prayer-times {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.prayer-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.prayer-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(5px);
+}
+
+.prayer-name {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.prayer-time {
+    font-weight: 500;
+    color: #ffd700;
+    font-size: 1.1rem;
+}
+
+.currency-rate {
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+.currency-name {
+    color: #ffffff;
+}
+
+.currency-value {
+    color: #4ade80;
+    margin-left: 10px;
+}
+
+.calculator-form {
+    margin-bottom: 0;
+}
+
+.calculator-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: stretch;
+}
+
+.calculator-inputs .number-input {
+    width: 100%;
+}
+
+.calculator-inputs .select-input {
+    width: 100%;
+}
+
+.arrow {
+    text-align: center;
+    font-size: 1.5rem;
+    color: #ffd700;
+    font-weight: bold;
+    margin: -5px 0;
+}
+
+.calculator-result {
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.result-label {
+    color: #e0e0e0;
+    margin-right: 10px;
+}
+
+.result-value {
+    color: #4ade80;
+    font-weight: 600;
+    font-size: 1.3rem;
+}
+
+/* Анимации */
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Адаптивность */
+@media (min-width: 768px) {
+    .form-group {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .form-group .select-input,
+    .form-group .number-input {
+        flex: 1;
+    }
+
+    .form-group .btn {
+        flex-shrink: 0;
+    }
+
+    .calculator-inputs {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .calculator-inputs .number-input {
+        flex: 1;
+    }
+
+    .calculator-inputs .select-input {
+        flex: 1;
+    }
+
+    .arrow {
+        margin: 0 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .title {
+        font-size: 2rem;
+    }
+
+    .block {
+        padding: 20px;
+    }
+
+    .block-title {
+        font-size: 1.3rem;
+    }
+
+    .weather-info {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .prayer-item {
+        flex-direction: column;
+        gap: 5px;
+        text-align: center;
+    }
+}
+

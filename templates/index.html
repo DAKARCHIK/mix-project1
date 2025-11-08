@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИнфоПанель: Намаз, Погода, Валюты</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🌤 ИнфоПанель</h1>
+        
+        <!-- Блок 1: Погода по региону -->
+        <div class="block weather-block">
+            <h2 class="block-title">Погода по региону</h2>
+            <form method="POST" class="form-group">
+                {% if prayer_region %}<input type="hidden" name="prayer_region" value="{{ prayer_region }}">{% endif %}
+                {% if asset_category %}<input type="hidden" name="asset_category" value="{{ asset_category }}">{% endif %}
+                {% if asset_name %}<input type="hidden" name="asset_name" value="{{ asset_name }}">{% endif %}
+                {% if calc_amount %}<input type="hidden" name="calc_amount" value="{{ calc_amount }}">{% endif %}
+                {% if calc_from %}<input type="hidden" name="calc_from" value="{{ calc_from }}">{% endif %}
+                {% if calc_to %}<input type="hidden" name="calc_to" value="{{ calc_to }}">{% endif %}
+                <select name="weather_region" class="select-input" required>
+                    <option value="">Выберите регион</option>
+                    <option value="Ташкент" {% if weather_region == 'Ташкент' %}selected{% endif %}>Ташкент</option>
+                    <option value="Самарканд" {% if weather_region == 'Самарканд' %}selected{% endif %}>Самарканд</option>
+                    <option value="Бухара" {% if weather_region == 'Бухара' %}selected{% endif %}>Бухара</option>
+                    <option value="Наманган" {% if weather_region == 'Наманган' %}selected{% endif %}>Наманган</option>
+                    <option value="Андижан" {% if weather_region == 'Андижан' %}selected{% endif %}>Андижан</option>
+                    <option value="Хива" {% if weather_region == 'Хива' %}selected{% endif %}>Хива</option>
+                    <option value="Фергана" {% if weather_region == 'Фергана' %}selected{% endif %}>Фергана</option>
+                    <option value="Навои" {% if weather_region == 'Навои' %}selected{% endif %}>Навои</option>
+                </select>
+                <button type="submit" class="btn">Показать</button>
+            </form>
+            {% if weather_data %}
+            <div class="result-box">
+                <div class="weather-info">
+                    <span class="weather-temp">Температура: {{ weather_data.temp }}°C</span>
+                    <span class="weather-desc">| {{ weather_data.desc }}</span>
+                    <span class="weather-wind">| Ветер: {{ weather_data.wind }} м/с</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Блок 2: Время намаза -->
+        <div class="block prayer-block">
+            <h2 class="block-title">Время намаза по вилоятах</h2>
+            <form method="POST" class="form-group">
+                {% if weather_region %}<input type="hidden" name="weather_region" value="{{ weather_region }}">{% endif %}
+                {% if asset_category %}<input type="hidden" name="asset_category" value="{{ asset_category }}">{% endif %}
+                {% if asset_name %}<input type="hidden" name="asset_name" value="{{ asset_name }}">{% endif %}
+                {% if calc_amount %}<input type="hidden" name="calc_amount" value="{{ calc_amount }}">{% endif %}
+                {% if calc_from %}<input type="hidden" name="calc_from" value="{{ calc_from }}">{% endif %}
+                {% if calc_to %}<input type="hidden" name="calc_to" value="{{ calc_to }}">{% endif %}
+                <select name="prayer_region" class="select-input" required>
+                    <option value="">Выберите вилоят</option>
+                    <option value="Ташкент" {% if prayer_region == 'Ташкент' %}selected{% endif %}>Ташкент</option>
+                    <option value="Самарканд" {% if prayer_region == 'Самарканд' %}selected{% endif %}>Самарканд</option>
+                    <option value="Бухара" {% if prayer_region == 'Бухара' %}selected{% endif %}>Бухара</option>
+                    <option value="Наманган" {% if prayer_region == 'Наманган' %}selected{% endif %}>Наманган</option>
+                    <option value="Фергана" {% if prayer_region == 'Фергана' %}selected{% endif %}>Фергана</option>
+                    <option value="Хорезм" {% if prayer_region == 'Хорезм' %}selected{% endif %}>Хорезм</option>
+                    <option value="Кашкадарья" {% if prayer_region == 'Кашкадарья' %}selected{% endif %}>Кашкадарья</option>
+                    <option value="Сурхандарья" {% if prayer_region == 'Сурхандарья' %}selected{% endif %}>Сурхандарья</option>
+                </select>
+                <button type="submit" class="btn">Показать</button>
+            </form>
+            {% if prayer_times %}
+            <div class="result-box">
+                <div class="prayer-times">
+                    <div class="prayer-item"><span class="prayer-name">Бомдод</span> — <span class="prayer-time">{{ prayer_times.bomdod }}</span></div>
+                    <div class="prayer-item"><span class="prayer-name">Пешин</span> — <span class="prayer-time">{{ prayer_times.peshin }}</span></div>
+                    <div class="prayer-item"><span class="prayer-name">Аср</span> — <span class="prayer-time">{{ prayer_times.asr }}</span></div>
+                    <div class="prayer-item"><span class="prayer-name">Шом</span> — <span class="prayer-time">{{ prayer_times.shom }}</span></div>
+                    <div class="prayer-item"><span class="prayer-name">Хуфтон</span> — <span class="prayer-time">{{ prayer_times.hufton }}</span></div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Блок 3: Курсы активов -->
+        <div class="block currency-block">
+            <h2 class="block-title">Курсы активов</h2>
+            <form method="POST" class="form-group" id="currency-form">
+                {% if weather_region %}<input type="hidden" name="weather_region" value="{{ weather_region }}">{% endif %}
+                {% if prayer_region %}<input type="hidden" name="prayer_region" value="{{ prayer_region }}">{% endif %}
+                {% if calc_amount %}<input type="hidden" name="calc_amount" value="{{ calc_amount }}">{% endif %}
+                {% if calc_from %}<input type="hidden" name="calc_from" value="{{ calc_from }}">{% endif %}
+                {% if calc_to %}<input type="hidden" name="calc_to" value="{{ calc_to }}">{% endif %}
+                <select name="asset_category" id="asset_category" class="select-input" required>
+                    <option value="">Выберите категорию</option>
+                    <option value="Фиат" {% if asset_category == 'Фиат' %}selected{% endif %}>Фиат</option>
+                    <option value="Крипто" {% if asset_category == 'Крипто' %}selected{% endif %}>Крипто</option>
+                    <option value="Валютные пары" {% if asset_category == 'Валютные пары' %}selected{% endif %}>Валютные пары</option>
+                </select>
+                <select name="asset_name" id="asset_name" class="select-input" required>
+                    <option value="">Выберите актив</option>
+                    {% if asset_category == 'Фиат' %}
+                        <option value="USD" {% if asset_name == 'USD' %}selected{% endif %}>USD</option>
+                        <option value="EUR" {% if asset_name == 'EUR' %}selected{% endif %}>EUR</option>
+                        <option value="RUB" {% if asset_name == 'RUB' %}selected{% endif %}>RUB</option>
+                    {% elif asset_category == 'Крипто' %}
+                        <option value="BTC" {% if asset_name == 'BTC' %}selected{% endif %}>BTC</option>
+                        <option value="ETH" {% if asset_name == 'ETH' %}selected{% endif %}>ETH</option>
+                        <option value="USDT" {% if asset_name == 'USDT' %}selected{% endif %}>USDT</option>
+                    {% elif asset_category == 'Валютные пары' %}
+                        <option value="USD/EUR" {% if asset_name == 'USD/EUR' %}selected{% endif %}>USD/EUR</option>
+                        <option value="BTC/USDT" {% if asset_name == 'BTC/USDT' %}selected{% endif %}>BTC/USDT</option>
+                        <option value="EUR/RUB" {% if asset_name == 'EUR/RUB' %}selected{% endif %}>EUR/RUB</option>
+                    {% endif %}
+                </select>
+                <button type="submit" class="btn">Показать</button>
+            </form>
+            {% if asset_rate %}
+            <div class="result-box">
+                <div class="currency-rate">
+                    <span class="currency-name">{{ asset_name }}</span> — <span class="currency-value">{{ "{:,.2f}".format(asset_rate) }}</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Блок 4: Калькулятор -->
+        <div class="block calculator-block">
+            <h2 class="block-title">Калькулятор</h2>
+            <form method="POST" class="form-group calculator-form">
+                {% if weather_region %}<input type="hidden" name="weather_region" value="{{ weather_region }}">{% endif %}
+                {% if prayer_region %}<input type="hidden" name="prayer_region" value="{{ prayer_region }}">{% endif %}
+                {% if asset_category %}<input type="hidden" name="asset_category" value="{{ asset_category }}">{% endif %}
+                {% if asset_name %}<input type="hidden" name="asset_name" value="{{ asset_name }}">{% endif %}
+                <div class="calculator-inputs">
+                    <input type="number" name="calc_amount" class="number-input" placeholder="100" value="{{ calc_amount if calc_amount else '' }}" step="0.01" min="0" required>
+                    <select name="calc_from" class="select-input" required>
+                        <option value="">Из</option>
+                        <option value="USD" {% if calc_from == 'USD' %}selected{% endif %}>USD</option>
+                        <option value="EUR" {% if calc_from == 'EUR' %}selected{% endif %}>EUR</option>
+                        <option value="RUB" {% if calc_from == 'RUB' %}selected{% endif %}>RUB</option>
+                        <option value="BTC" {% if calc_from == 'BTC' %}selected{% endif %}>BTC</option>
+                        <option value="ETH" {% if calc_from == 'ETH' %}selected{% endif %}>ETH</option>
+                        <option value="USDT" {% if calc_from == 'USDT' %}selected{% endif %}>USDT</option>
+                        <option value="UZS" {% if calc_from == 'UZS' %}selected{% endif %}>UZS</option>
+                    </select>
+                    <span class="arrow">→</span>
+                    <select name="calc_to" class="select-input" required>
+                        <option value="">В</option>
+                        <option value="USD" {% if calc_to == 'USD' %}selected{% endif %}>USD</option>
+                        <option value="EUR" {% if calc_to == 'EUR' %}selected{% endif %}>EUR</option>
+                        <option value="RUB" {% if calc_to == 'RUB' %}selected{% endif %}>RUB</option>
+                        <option value="BTC" {% if calc_to == 'BTC' %}selected{% endif %}>BTC</option>
+                        <option value="ETH" {% if calc_to == 'ETH' %}selected{% endif %}>ETH</option>
+                        <option value="USDT" {% if calc_to == 'USDT' %}selected{% endif %}>USDT</option>
+                        <option value="UZS" {% if calc_to == 'UZS' %}selected{% endif %}>UZS</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Рассчитать</button>
+            </form>
+            {% if calc_result is not none %}
+            <div class="result-box">
+                <div class="calculator-result">
+                    <span class="result-label">Результат:</span>
+                    <span class="result-value">
+                        {% if calc_to == 'UZS' %}
+                            {{ "{:,.0f}".format(calc_result) }} сум
+                        {% else %}
+                            {{ "{:,.2f}".format(calc_result) }} {{ calc_to }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Динамическое обновление списка активов при выборе категории
+        const assetCategory = document.getElementById('asset_category');
+        const assetName = document.getElementById('asset_name');
+        
+        const assets = {
+            'Фиат': [
+                { value: 'USD', text: 'USD' },
+                { value: 'EUR', text: 'EUR' },
+                { value: 'RUB', text: 'RUB' }
+            ],
+            'Крипто': [
+                { value: 'BTC', text: 'BTC' },
+                { value: 'ETH', text: 'ETH' },
+                { value: 'USDT', text: 'USDT' }
+            ],
+            'Валютные пары': [
+                { value: 'USD/EUR', text: 'USD/EUR' },
+                { value: 'BTC/USDT', text: 'BTC/USDT' },
+                { value: 'EUR/RUB', text: 'EUR/RUB' }
+            ]
+        };
+        
+        function updateAssetList() {
+            if (!assetCategory || !assetName) return;
+            
+            const selectedCategory = assetCategory.value;
+            const currentValue = assetName.value;
+            
+            // Очищаем список
+            assetName.innerHTML = '<option value="">Выберите актив</option>';
+            
+            // Добавляем варианты в зависимости от выбранной категории
+            if (selectedCategory && assets[selectedCategory]) {
+                assets[selectedCategory].forEach(function(asset) {
+                    const option = document.createElement('option');
+                    option.value = asset.value;
+                    option.textContent = asset.text;
+                    // Восстанавливаем выбранное значение, если оно есть
+                    if (asset.value === currentValue) {
+                        option.selected = true;
+                    }
+                    assetName.appendChild(option);
+                });
+            }
+        }
+        
+        // Обновляем список при загрузке страницы
+        if (assetCategory) {
+            updateAssetList();
+            // Обновляем список при изменении категории
+            assetCategory.addEventListener('change', updateAssetList);
+        }
+    </script>
+</body>
+</html>
+
