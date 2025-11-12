@@ -1,65 +1,271 @@
-from flask import Flask, render_template, request, session
+from flask import Flask, render_template, request, session, jsonify
+import requests
+import json
+from datetime import datetime
+import time
 
 app = Flask(__name__)
 app.secret_key = 'your-secret-key-change-this-in-production'
 
-# Тестовые данные для погоды
-WEATHER_DATA = {
-    'Ташкент': {'temp': 24, 'desc': 'Переменная облачность', 'wind': 3.5},
-    'Самарканд': {'temp': 26, 'desc': 'Ясно', 'wind': 2.8},
-    'Бухара': {'temp': 28, 'desc': 'Солнечно', 'wind': 4.2},
-    'Наманган': {'temp': 5, 'desc': 'Облачно', 'wind': 3.1},
-    'Андижан': {'temp': 25, 'desc': 'Ясно', 'wind': 2.5},
-    'Хива': {'temp': 30, 'desc': 'Солнечно', 'wind': 3.8},
-    'Фергана': {'temp': 23, 'desc': 'Переменная облачность', 'wind': 2.9},
-    'Навои': {'temp': 27, 'desc': 'Ясно', 'wind': 3.3}
+# Координаты городов Узбекистана для API погоды
+CITY_COORDINATES = {
+    'Ташкент': {'lat': 41.2995, 'lon': 69.2401, 'name': 'Tashkent'},
+    'Самарканд': {'lat': 39.6542, 'lon': 66.9597, 'name': 'Samarkand'},
+    'Бухара': {'lat': 39.7756, 'lon': 64.4286, 'name': 'Bukhara'},
+    'Наманган': {'lat': 40.9983, 'lon': 71.6726, 'name': 'Namangan'},
+    'Андижан': {'lat': 40.7831, 'lon': 72.3440, 'name': 'Andijan'},
+    'Хива': {'lat': 41.3783, 'lon': 60.3619, 'name': 'Khiva'},
+    'Фергана': {'lat': 40.3842, 'lon': 71.7842, 'name': 'Fergana'},
+    'Навои': {'lat': 40.1039, 'lon': 65.3689, 'name': 'Navoi'}
 }
 
-# Тестовые данные для намаза
-PRAYER_TIMES = {
-    'Ташкент': {'bomdod': '05:10', 'peshin': '12:35', 'asr': '16:15', 'shom': '18:58', 'hufton': '20:10'},
-    'Самарканд': {'bomdod': '05:15', 'peshin': '12:40', 'asr': '16:20', 'shom': '19:03', 'hufton': '20:15'},
-    'Бухара': {'bomdod': '05:12', 'peshin': '12:38', 'asr': '16:18', 'shom': '19:00', 'hufton': '20:12'},
-    'Наманган': {'bomdod': '05:08', 'peshin': '12:33', 'asr': '16:13', 'shom': '18:56', 'hufton': '20:08'},
-    'Фергана': {'bomdod': '05:09', 'peshin': '12:34', 'asr': '16:14', 'shom': '18:57', 'hufton': '20:09'},
-    'Хорезм': {'bomdod': '05:11', 'peshin': '12:36', 'asr': '16:16', 'shom': '18:59', 'hufton': '20:11'},
-    'Кашкадарья': {'bomdod': '05:13', 'peshin': '12:39', 'asr': '16:19', 'shom': '19:01', 'hufton': '20:13'},
-    'Сурхандарья': {'bomdod': '05:14', 'peshin': '12:40', 'asr': '16:20', 'shom': '19:02', 'hufton': '20:14'}
+# Соответствие вилоятов городам для погоды
+REGION_TO_CITY = {
+    'Ташкент': 'Ташкент',
+    'Самарканд': 'Самарканд',
+    'Бухара': 'Бухара',
+    'Наманган': 'Наманган',
+    'Фергана': 'Фергана',
+    'Хорезм': 'Хива',
+    'Кашкадарья': 'Самарканд',  # Ближайший крупный город
+    'Сурхандарья': 'Самарканд'  # Ближайший крупный город
 }
 
-# Тестовые курсы валют
-EXCHANGE_RATES = {
-    'Фиат': {
-        'USD': 12110.84,
-        'EUR': 13150.25,
-        'RUB': 135.50
-    },
-    'Крипто': {
-        'BTC': 87000000,
-        'ETH': 2850000,
-        'USDT': 12100.00
-    },
-    'Валютные пары': {
-        'USD/EUR': 0.92,
-        'BTC/USDT': 7188.43,
-        'EUR/RUB': 101.4
-    }
+# Координаты для времени намаза
+PRAYER_COORDINATES = {
+    'Ташкент': {'lat': 41.2995, 'lon': 69.2401},
+    'Самарканд': {'lat': 39.6542, 'lon': 66.9597},
+    'Бухара': {'lat': 39.7756, 'lon': 64.4286},
+    'Наманган': {'lat': 40.9983, 'lon': 71.6726},
+    'Фергана': {'lat': 40.3842, 'lon': 71.7842},
+    'Хорезм': {'lat': 41.3783, 'lon': 60.3619},
+    'Кашкадарья': {'lat': 38.8606, 'lon': 65.7892},
+    'Сурхандарья': {'lat': 38.8606, 'lon': 67.5709}
 }
 
-# Курсы для калькулятора (в UZS)
-CALCULATOR_RATES = {
-    'USD': 12110.84,
-    'EUR': 13150.25,
-    'RUB': 135.50,
-    'BTC': 87000000,
-    'ETH': 2850000,
-    'USDT': 12100.00,
-    'UZS': 1.0
+# Кэш для данных (обновляется каждые 5 минут)
+cache = {
+    'weather': {},
+    'prayer': {},
+    'exchange_rates': {},
+    'crypto_rates': {},
+    'last_update': {}
 }
+
+def get_weather_data(city_name):
+    """Получение данных о погоде из бесплатного API wttr.in"""
+    if city_name not in CITY_COORDINATES:
+        return None
+    
+    # Проверяем кэш
+    cache_key = f'weather_{city_name}'
+    if cache_key in cache['weather']:
+        cached_time = cache['weather'][cache_key].get('cached_at', 0)
+        if time.time() - cached_time < 300:  # 5 минут
+            return cache['weather'][cache_key].get('data')
+    
+    try:
+        city_data = CITY_COORDINATES[city_name]
+        
+        # Используем бесплатный API wttr.in (не требует ключа)
+        url = f"https://wttr.in/{city_data['name']}?format=j1&lang=ru"
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        response = requests.get(url, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            current = data['current_condition'][0]
+            
+            # Получаем описание погоды
+            desc = current.get('lang_ru', [{}])[0].get('value', '') if current.get('lang_ru') else current.get('weatherDesc', [{}])[0].get('value', 'Облачно')
+            if not desc:
+                desc = 'Облачно'
+            
+            weather_data = {
+                'temp': int(current['temp_C']),
+                'desc': desc.capitalize(),
+                'wind': round(float(current['windspeedKmph']) / 3.6, 1)  # км/ч в м/с
+            }
+            
+            cache['weather'][cache_key] = {'data': weather_data, 'cached_at': time.time()}
+            return weather_data
+    except Exception as e:
+        print(f"Weather API error: {e}")
+    
+    return None
+
+def get_prayer_times(region_name):
+    """Получение времени намаза из Aladhan API"""
+    if region_name not in PRAYER_COORDINATES:
+        return None
+    
+    # Проверяем кэш
+    cache_key = f'prayer_{region_name}'
+    if cache_key in cache['prayer']:
+        cached_time = cache['prayer'][cache_key].get('cached_at', 0)
+        if time.time() - cached_time < 3600:  # 1 час
+            return cache['prayer'][cache_key].get('data')
+    
+    try:
+        coords = PRAYER_COORDINATES[region_name]
+        today = datetime.now()
+        url = "http://api.aladhan.com/v1/timings"
+        params = {
+            'latitude': coords['lat'],
+            'longitude': coords['lon'],
+            'method': 3,  # Метод расчета (3 - Muslim World League)
+            'day': today.day,
+            'month': today.month,
+            'year': today.year
+        }
+        
+        response = requests.get(url, params=params, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            timings = data['data']['timings']
+            
+            prayer_times = {
+                'bomdod': timings['Fajr'][:5],  # Fajr
+                'peshin': timings['Dhuhr'][:5],  # Dhuhr
+                'asr': timings['Asr'][:5],  # Asr
+                'shom': timings['Maghrib'][:5],  # Maghrib
+                'hufton': timings['Isha'][:5]  # Isha
+            }
+            
+            cache['prayer'][cache_key] = {'data': prayer_times, 'cached_at': time.time()}
+            return prayer_times
+    except Exception as e:
+        print(f"Prayer times API error: {e}")
+    
+    return None
+
+def get_exchange_rates():
+    """Получение курсов фиатных валют"""
+    cache_key = 'exchange_rates'
+    if cache_key in cache['exchange_rates']:
+        cached_time = cache['exchange_rates'][cache_key].get('cached_at', 0)
+        if time.time() - cached_time < 300:  # 5 минут
+            return cache['exchange_rates'][cache_key].get('data')
+    
+    try:
+        # Бесплатный API exchangerate-api.com
+        url = "https://api.exchangerate-api.com/v4/latest/USD"
+        response = requests.get(url, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            rates = data['rates']
+            
+            # Конвертируем в UZS (если доступен)
+            usd_to_uzs = rates.get('UZS', 12100)  # Fallback значение
+            
+            exchange_rates = {
+                'USD': usd_to_uzs,
+                'EUR': rates.get('EUR', 0.92) * usd_to_uzs,
+                'RUB': rates.get('RUB', 90) * usd_to_uzs
+            }
+            
+            cache['exchange_rates'][cache_key] = {'data': exchange_rates, 'cached_at': time.time()}
+            return exchange_rates
+    except Exception as e:
+        print(f"Exchange rates API error: {e}")
+    
+    return None
+
+def get_crypto_rates():
+    """Получение курсов криптовалют из CoinGecko API"""
+    cache_key = 'crypto_rates'
+    if cache_key in cache['crypto_rates']:
+        cached_time = cache['crypto_rates'][cache_key].get('cached_at', 0)
+        if time.time() - cached_time < 300:  # 5 минут
+            return cache['crypto_rates'][cache_key].get('data')
+    
+    try:
+        # CoinGecko бесплатный API
+        url = "https://api.coingecko.com/api/v3/simple/price"
+        params = {
+            'ids': 'bitcoin,ethereum,tether',
+            'vs_currencies': 'usd'
+        }
+        response = requests.get(url, params=params, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            
+            # Получаем курс USD к UZS
+            usd_rates = get_exchange_rates()
+            usd_to_uzs = usd_rates['USD'] if usd_rates else 12100
+            
+            crypto_rates = {
+                'BTC': data['bitcoin']['usd'] * usd_to_uzs,
+                'ETH': data['ethereum']['usd'] * usd_to_uzs,
+                'USDT': data['tether']['usd'] * usd_to_uzs
+            }
+            
+            cache['crypto_rates'][cache_key] = {'data': crypto_rates, 'cached_at': time.time()}
+            return crypto_rates
+    except Exception as e:
+        print(f"Crypto rates API error: {e}")
+    
+    return None
+
+def get_currency_pair_rate(pair):
+    """Получение курса валютной пары"""
+    try:
+        if '/' not in pair:
+            return None
+        
+        base, quote = pair.split('/')
+        
+        # Для пар с USD
+        if base == 'USD':
+            rates = get_exchange_rates()
+            if rates and quote in rates:
+                # Если quote в UZS, возвращаем курс напрямую
+                if quote == 'EUR':
+                    # Получаем курс EUR/USD
+                    url = "https://api.exchangerate-api.com/v4/latest/USD"
+                    response = requests.get(url, timeout=5)
+                    if response.status_code == 200:
+                        data = response.json()
+                        return 1 / data['rates'].get('EUR', 0.92)
+                elif quote == 'RUB':
+                    url = "https://api.exchangerate-api.com/v4/latest/USD"
+                    response = requests.get(url, timeout=5)
+                    if response.status_code == 200:
+                        data = response.json()
+                        return 1 / data['rates'].get('RUB', 90)
+        
+        # Для криптопар
+        if base == 'BTC' and quote == 'USDT':
+            crypto_rates = get_crypto_rates()
+            if crypto_rates:
+                btc_usd = crypto_rates['BTC'] / (get_exchange_rates()['USD'] if get_exchange_rates() else 12100)
+                usdt_usd = crypto_rates['USDT'] / (get_exchange_rates()['USD'] if get_exchange_rates() else 12100)
+                return btc_usd / usdt_usd if usdt_usd > 0 else None
+        
+        # Для EUR/RUB
+        if base == 'EUR' and quote == 'RUB':
+            url = "https://api.exchangerate-api.com/v4/latest/EUR"
+            response = requests.get(url, timeout=5)
+            if response.status_code == 200:
+                data = response.json()
+                return data['rates'].get('RUB', None)
+        
+        # Для других пар
+        url = f"https://api.exchangerate-api.com/v4/latest/{base}"
+        response = requests.get(url, timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            return data['rates'].get(quote, None)
+    except Exception as e:
+        print(f"Currency pair API error: {e}")
+    
+    return None
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
-    # Инициализация переменных из сессии или POST данных
+    # Инициализация переменных из сессии
     weather_region = session.get('weather_region')
     weather_data = session.get('weather_data')
     prayer_region = session.get('prayer_region')
@@ -73,18 +279,21 @@ def index():
     calc_result = session.get('calc_result')
     
     if request.method == 'POST':
-        # Обновляем значения из формы, сохраняя старые из сессии для полей, которых нет в форме
         # Погода
         if 'weather_region' in request.form:
             new_weather_region = request.form.get('weather_region')
             if new_weather_region:
                 weather_region = new_weather_region
-                if weather_region in WEATHER_DATA:
-                    weather_data = WEATHER_DATA[weather_region]
+                weather_data = get_weather_data(weather_region)
+                if weather_data:
                     session['weather_data'] = weather_data
-                session['weather_region'] = weather_region
+                    session['weather_region'] = weather_region
+                else:
+                    # Fallback на тестовые данные
+                    weather_data = {'temp': 24, 'desc': 'Данные временно недоступны', 'wind': 0}
+                    session['weather_data'] = weather_data
+                    session['weather_region'] = weather_region
         else:
-            # Сохраняем старое значение из сессии
             weather_data = session.get('weather_data')
         
         # Намаз
@@ -92,12 +301,17 @@ def index():
             new_prayer_region = request.form.get('prayer_region')
             if new_prayer_region:
                 prayer_region = new_prayer_region
-                if prayer_region in PRAYER_TIMES:
-                    prayer_times = PRAYER_TIMES[prayer_region]
+                prayer_times = get_prayer_times(prayer_region)
+                if prayer_times:
                     session['prayer_times'] = prayer_times
-                session['prayer_region'] = prayer_region
+                    session['prayer_region'] = prayer_region
+                else:
+                    # Fallback на тестовые данные
+                    prayer_times = {'bomdod': '05:10', 'peshin': '12:35', 'asr': '16:15', 'shom': '18:58', 'hufton': '20:10'}
+                    session['prayer_times'] = prayer_times
+                    session['prayer_region'] = prayer_region
+                
         else:
-            # Сохраняем старое значение из сессии
             prayer_times = session.get('prayer_times')
         
         # Курсы активов
@@ -113,13 +327,30 @@ def index():
                 asset_name = new_asset_name
                 session['asset_name'] = asset_name
         
-        # Обновляем курс только если оба поля заполнены
+        # Получаем курс актива
         if asset_category and asset_name:
-            if asset_category in EXCHANGE_RATES and asset_name in EXCHANGE_RATES[asset_category]:
-                asset_rate = EXCHANGE_RATES[asset_category][asset_name]
-                session['asset_rate'] = asset_rate
+            if asset_category == 'Фиат':
+                rates = get_exchange_rates()
+                if rates and asset_name in rates:
+                    asset_rate = rates[asset_name]
+                    session['asset_rate'] = asset_rate
+                else:
+                    asset_rate = session.get('asset_rate')
+            elif asset_category == 'Крипто':
+                crypto_rates = get_crypto_rates()
+                if crypto_rates and asset_name in crypto_rates:
+                    asset_rate = crypto_rates[asset_name]
+                    session['asset_rate'] = asset_rate
+                else:
+                    asset_rate = session.get('asset_rate')
+            elif asset_category == 'Валютные пары':
+                pair_rate = get_currency_pair_rate(asset_name)
+                if pair_rate:
+                    asset_rate = pair_rate
+                    session['asset_rate'] = asset_rate
+                else:
+                    asset_rate = session.get('asset_rate')
         else:
-            # Сохраняем старое значение из сессии
             asset_rate = session.get('asset_rate')
         
         # Калькулятор
@@ -141,21 +372,36 @@ def index():
                 calc_to = new_calc_to
                 session['calc_to'] = calc_to
         
-        # Обновляем результат калькулятора только если все поля заполнены
+        # Расчет калькулятора
         if calc_amount and calc_from and calc_to:
             try:
                 amount = float(calc_amount)
-                if calc_from in CALCULATOR_RATES and calc_to in CALCULATOR_RATES:
-                    # Конвертация через UZS
-                    from_rate = CALCULATOR_RATES[calc_from]
-                    to_rate = CALCULATOR_RATES[calc_to]
+                
+                # Получаем актуальные курсы
+                all_rates = {}
+                
+                # Фиатные валюты
+                fiat_rates = get_exchange_rates()
+                if fiat_rates:
+                    all_rates.update(fiat_rates)
+                
+                # Криптовалюты
+                crypto_rates = get_crypto_rates()
+                if crypto_rates:
+                    all_rates.update(crypto_rates)
+                
+                # UZS всегда равен 1
+                all_rates['UZS'] = 1.0
+                
+                if calc_from in all_rates and calc_to in all_rates:
+                    from_rate = all_rates[calc_from]
+                    to_rate = all_rates[calc_to]
                     result = (amount * from_rate) / to_rate
                     calc_result = result
                     session['calc_result'] = calc_result
             except ValueError:
                 calc_result = session.get('calc_result')
         else:
-            # Сохраняем старое значение из сессии
             calc_result = session.get('calc_result')
     
     return render_template('index.html',
@@ -171,6 +417,13 @@ def index():
                          calc_to=calc_to,
                          calc_result=calc_result)
 
+@app.route('/api/rates')
+def api_rates():
+    """API endpoint для получения актуальных курсов валют"""
+    rates = get_exchange_rates()
+    if not rates:
+        rates = {'USD': 12110.84, 'EUR': 13125.04, 'RUB': 142.84}
+    return jsonify(rates)
+
 if __name__ == '__main__':
     app.run(debug=True)
-
